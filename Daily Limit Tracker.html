@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Limit Tracker</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          keyframes: {
+            shake: {
+              '0%, 100%': { transform: 'translateX(0)' },
+              '25%, 75%': { transform: 'translateX(-4px)' },
+              '50%': { transform: 'translateX(4px)' },
+            },
+            tapPulse: {
+              '0%': { transform: 'scale(1)' },
+              '50%': { transform: 'scale(0.985)' },
+              '100%': { transform: 'scale(1)' },
+            }
+          },
+          animation: {
+            shake: 'shake 0.3s ease-in-out',
+            tapPulse: 'tapPulse 0.2s ease-out',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body {
+      background-color: #FAFAFA;
+      color: #111827;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center bg-[#F3F4F6] sm:p-6 antialiased">
+
+  <!-- Clean Mobile Frame -->
+  <div class="relative w-full max-w-md min-h-screen sm:min-h-[780px] sm:h-[780px] bg-[#FAFAFA] sm:rounded-[2rem] sm:border sm:border-[#E5E7EB] sm:shadow-sm flex flex-col overflow-hidden">
+
+    <!-- Minimalist Top Header -->
+    <header class="px-6 pt-10 pb-6 flex items-end justify-between shrink-0">
+      <div>
+        <h1 id="header-title" class="text-[28px] font-bold tracking-tight text-neutral-900 leading-none">
+          Wallet
+        </h1>
+        <p id="header-subtitle" class="text-xs font-medium text-neutral-400 mt-2">
+          Resets tomorrow morning
+        </p>
+      </div>
+
+      <!-- Subtle Section Reset Action -->
+      <button
+        id="reset-section-btn"
+        type="button"
+        aria-label="Reset current tab counters"
+        class="text-xs font-medium text-neutral-400 hover:text-neutral-700 active:scale-95 transition px-2.5 py-1.5 rounded-lg hover:bg-neutral-200/50"
+      >
+        Reset
+      </button>
+    </header>
+
+    <!-- Main Airy Content Area -->
+    <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar px-6 pb-28 space-y-4">
+
+      <!-- SENT COUNTER CARD -->
+      <section
+        id="card-sent"
+        role="button"
+        tabindex="0"
+        aria-label="Sent counter. Tap to record a sent transaction."
+        class="relative bg-white rounded-2xl p-6 border border-[#E5E7EB] transition-all duration-150 cursor-pointer hover:border-neutral-300"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span id="sent-dot" class="w-2 h-2 rounded-full bg-neutral-900 transition-colors"></span>
+            <h2 class="text-sm font-semibold text-neutral-700 tracking-tight">Sent</h2>
+          </div>
+
+          <!-- Unobtrusive Decrement / Undo Button -->
+          <button
+            id="btn-sent-dec"
+            type="button"
+            aria-label="Decrease Sent count"
+            class="w-8 h-8 -mr-1.5 rounded-full flex items-center justify-center text-neutral-400 hover:text-neutral-800 hover:bg-neutral-100 active:scale-90 transition disabled:opacity-0 disabled:pointer-events-none"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 12H6" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Prominent Remaining Display -->
+        <div class="mt-5 mb-6 flex items-baseline justify-between">
+          <p id="sent-remaining" class="text-4xl font-bold tracking-tight text-neutral-900">
+            4 left
+          </p>
+          <span id="sent-used" class="text-xs font-medium text-neutral-400">
+            0 / 4 used
+          </span>
+        </div>
+
+        <!-- Minimal 4-Bar Progress Indicator -->
+        <div id="sent-bars" class="grid grid-cols-4 gap-2">
+          <div class="h-1.5 rounded-full bg-neutral-100 transition-colors duration-200"></div>
+          <div class="h-1.5 rounded-full bg-neutral-100 transition-colors duration-200"></div>
+          <div class="h-1.5 rounded-full bg-neutral-100 transition-colors duration-200"></div>
+          <div class="h-1.5 rounded-full bg-neutral-100 transition-colors duration-200"></div>
+        </div>
+      </section>
+
+      <!-- RECEIVED COUNTER CARD -->
+      <section
+        id="card-received"
+        role="button"
+        tabindex="0"
+        aria-label="Received counter. Tap to record a received transaction."
+        class="relative bg-white rounded-2xl p-6 border border-[#E5E7EB] transition-all duration-150 cursor-pointer hover:border-neutral-300"
+      >
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span id="received-dot" class="w-2 h-2 rounded-full bg-neutral-900 transition-colors"></span>
+            <h2 class="text-sm font-semibold text-neutral-700 tracking-tight">Received</h2>
+          </div>
+
+          <!-- Unobtrusive Decrement / Undo Button -->
+          <button
+            id="btn-received-dec"
+            type="button"
+            aria-label="Decrease Received count"
+            class="w-8 h-8 -mr-1.5 rounded-full flex items-center justify-center text-neutral-400 hover:text-neutral-800 hover:bg-neutral-100 active:scale-90 transition disabled:opacity-0 disabled:pointer-events-none"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 12H6" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Prominent Remaining Display -->
+        <div class="mt-5 mb-6 flex items-baseline justify-between">
+          <p id="received-remaining" class="text-4xl font-bold tracking-tight text-neutral-900">
+            4 left
+          </p>
+          <span id="received-used" class="text-xs font-medium text-neutral-400">
+            0 / 4 used
+          </span>
+        </div>
+
+        <!-- Minimal 4-Bar Progress Indicator -->
+        <div id="received-bars" class="grid grid-cols-4 gap-2">
+          <div class="h-1.5 rounded-full bg-neutral-100 transition-colors duration-200"></div>
+          <div class="h-1.5 rounded-full bg-neutral-100 transition-colors duration-200"></div>
+          <div class="h-1.5 rounded-full bg-neutral-100 transition-colors duration-200"></div>
+          <div class="h-1.5 rounded-full bg-neutral-100 transition-colors duration-200"></div>
+        </div>
+      </section>
+
+      <!-- Subtle Helper Hint -->
+      <p class="text-center text-[11px] font-medium text-neutral-400 pt-2">
+        Tap a card to count &middot; Tap &minus; to undo
+      </p>
+
+    </main>
+
+    <!-- Minimal Toast Notification -->
+    <div
+      id="toast-banner"
+      class="pointer-events-none fixed sm:absolute bottom-24 left-1/2 -translate-x-1/2 z-30 opacity-0 translate-y-2 transition-all duration-200"
+    >
+      <div id="toast-message" class="bg-neutral-900 text-white text-xs font-medium px-4 py-2 rounded-full shadow-sm whitespace-nowrap">
+        Daily limit reached
+      </div>
+    </div>
+
+    <!-- Clean Minimal Reset Confirmation Sheet -->
+    <div id="reset-modal" class="hidden fixed sm:absolute inset-0 z-40 bg-neutral-900/25 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-4">
+      <div class="bg-white w-full max-w-xs rounded-2xl p-5 border border-[#E5E7EB] shadow-lg">
+        <h3 class="text-base font-semibold text-neutral-900" id="modal-title">Reset Wallet?</h3>
+        <p class="text-xs text-neutral-500 mt-1 leading-relaxed" id="modal-desc">
+          Restore Sent and Received to 4 left each.
+        </p>
+        <div class="mt-5 flex items-center gap-2.5">
+          <button
+            id="modal-cancel-btn"
+            type="button"
+            class="flex-1 py-2.5 rounded-xl bg-neutral-100 hover:bg-neutral-200/70 text-neutral-700 font-medium text-xs transition"
+          >
+            Cancel
+          </button>
+          <button
+            id="modal-confirm-btn"
+            type="button"
+            class="flex-1 py-2.5 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white font-medium text-xs transition"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Minimalist Fixed Bottom Tab Bar -->
+    <nav
+      aria-label="Primary Navigation"
+      class="fixed sm:absolute bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-[#E5E7EB] px-6 py-2 z-20"
+    >
+      <div class="grid grid-cols-2 gap-2 max-w-md mx-auto">
+        <!-- WALLET TAB -->
+        <button
+          id="nav-wallet"
+          type="button"
+          aria-pressed="true"
+          class="flex flex-col items-center justify-center py-2 rounded-xl text-neutral-900 transition-colors"
+        >
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3" />
+          </svg>
+          <span class="text-[11px] font-semibold tracking-tight">Wallet</span>
+        </button>
+
+        <!-- ACCOUNT TAB -->
+        <button
+          id="nav-account"
+          type="button"
+          aria-pressed="false"
+          class="flex flex-col items-center justify-center py-2 rounded-xl text-neutral-400 hover:text-neutral-600 transition-colors"
+        >
+          <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+          </svg>
+          <span class="text-[11px] font-medium tracking-tight">Account</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'daily_limit_tracker_v1';
+      const MAX_LIMIT = 4;
+
+      // Local calendar date key (YYYY-MM-DD) for morning reset detection
+      function getLocalDateKey(date = new Date()) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      function createFreshState(dateKey) {
+        return {
+          date: dateKey,
+          wallet: { sent: 0, received: 0 },
+          account: { sent: 0, received: 0 }
+        };
+      }
+
+      let activeTab = 'wallet';
+      let appData = loadAndValidateState();
+      let toastTimer = null;
+
+      function loadAndValidateState() {
+        const todayKey = getLocalDateKey();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const fresh = createFreshState(todayKey);
+            saveState(fresh);
+            return fresh;
+          }
+          const parsed = JSON.parse(raw);
+          if (!parsed || parsed.date !== todayKey) {
+            const fresh = createFreshState(todayKey);
+            saveState(fresh);
+            return fresh;
+          }
+          return {
+            date: todayKey,
+            wallet: {
+              sent: Math.min(MAX_LIMIT, Math.max(0, Number(parsed.wallet?.sent) || 0)),
+              received: Math.min(MAX_LIMIT, Math.max(0, Number(parsed.wallet?.received) || 0))
+            },
+            account: {
+              sent: Math.min(MAX_LIMIT, Math.max(0, Number(parsed.account?.sent) || 0)),
+              received: Math.min(MAX_LIMIT, Math.max(0, Number(parsed.account?.received) || 0))
+            }
+          };
+        } catch (err) {
+          return createFreshState(todayKey);
+        }
+      }
+
+      function saveState(state = appData) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function checkMorningRollover() {
+        const currentKey = getLocalDateKey();
+        if (appData.date !== currentKey) {
+          appData = createFreshState(currentKey);
+          saveState(appData);
+          renderUI();
+          showToast('Morning reset: 4 left for all limits');
+        }
+      }
+
+      function showToast(message) {
+        const banner = document.getElementById('toast-banner');
+        const msgEl = document.getElementById('toast-message');
+        msgEl.textContent = message;
+
+        banner.classList.remove('opacity-0', 'translate-y-2');
+        banner.classList.add('opacity-100', 'translate-y-0');
+
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.add('opacity-0', 'translate-y-2');
+          banner.classList.remove('opacity-100', 'translate-y-0');
+        }, 1800);
+      }
+
+      function animateCard(cardId, animClass) {
+        const el = document.getElementById(cardId);
+        el.classList.remove('animate-shake', 'animate-tapPulse');
+        void el.offsetWidth;
+        el.classList.add(animClass);
+      }
+
+      function handleIncrement(type) {
+        checkMorningRollover();
+        const currentVal = appData[activeTab][type];
+        const label = type === 'sent' ? 'Sent' : 'Received';
+
+        if (currentVal >= MAX_LIMIT) {
+          animateCard(`card-${type}`, 'animate-shake');
+          showToast(`0 ${label.toLowerCase()} left today`);
+          return;
+        }
+
+        appData[activeTab][type] = currentVal + 1;
+        saveState();
+        renderUI();
+        animateCard(`card-${type}`, 'animate-tapPulse');
+      }
+
+      function handleDecrement(type) {
+        checkMorningRollover();
+        const currentVal = appData[activeTab][type];
+        if (currentVal <= 0) return;
+
+        appData[activeTab][type] = currentVal - 1;
+        saveState();
+        renderUI();
+      }
+
+      function switchTab(tab) {
+        if (activeTab === tab) return;
+        activeTab = tab;
+        renderUI();
+      }
+
+      function renderBars(containerId, count, isMaxed) {
+        const container = document.getElementById(containerId);
+        const bars = container.children;
+        const fillClass = isMaxed ? 'bg-neutral-300' : 'bg-neutral-900';
+
+        for (let i = 0; i < MAX_LIMIT; i++) {
+          bars[i].className = i < count
+            ? `h-1.5 rounded-full transition-colors duration-200 ${fillClass}`
+            : 'h-1.5 rounded-full bg-neutral-100 transition-colors duration-200';
+        }
+      }
+
+      function renderCard(type, usedCount) {
+        const left = MAX_LIMIT - usedCount;
+        const isMaxed = left === 0;
+
+        const cardEl = document.getElementById(`card-${type}`);
+        const dotEl = document.getElementById(`${type}-dot`);
+        const remEl = document.getElementById(`${type}-remaining`);
+        const usedEl = document.getElementById(`${type}-used`);
+        const decBtn = document.getElementById(`btn-${type}-dec`);
+
+        remEl.textContent = `${left} left`;
+        usedEl.textContent = `${usedCount} / ${MAX_LIMIT} used`;
+        decBtn.disabled = usedCount === 0;
+
+        if (isMaxed) {
+          cardEl.className = 'relative bg-neutral-50/80 rounded-2xl p-6 border border-[#E5E7EB] transition-all duration-150 cursor-default';
+          dotEl.className = 'w-2 h-2 rounded-full bg-neutral-300 transition-colors';
+          remEl.className = 'text-4xl font-bold tracking-tight text-neutral-400';
+        } else {
+          cardEl.className = 'relative bg-white rounded-2xl p-6 border border-[#E5E7EB] transition-all duration-150 cursor-pointer hover:border-neutral-300';
+          dotEl.className = 'w-2 h-2 rounded-full bg-neutral-900 transition-colors';
+          remEl.className = 'text-4xl font-bold tracking-tight text-neutral-900';
+        }
+
+        renderBars(`${type}-bars`, usedCount, isMaxed);
+      }
+
+      function renderUI() {
+        const isWallet = activeTab === 'wallet';
+        const sectionTitle = isWallet ? 'Wallet' : 'Account';
+        const sectionData = appData[activeTab];
+
+        // Header
+        document.getElementById('header-title').textContent = sectionTitle;
+
+        // Bottom Nav
+        const navWallet = document.getElementById('nav-wallet');
+        const navAccount = document.getElementById('nav-account');
+
+        navWallet.className = isWallet
+          ? 'flex flex-col items-center justify-center py-2 rounded-xl text-neutral-900 transition-colors'
+          : 'flex flex-col items-center justify-center py-2 rounded-xl text-neutral-400 hover:text-neutral-600 transition-colors';
+        navWallet.setAttribute('aria-pressed', String(isWallet));
+        navWallet.querySelector('span').className = isWallet
+          ? 'text-[11px] font-semibold tracking-tight'
+          : 'text-[11px] font-medium tracking-tight';
+
+        navAccount.className = !isWallet
+          ? 'flex flex-col items-center justify-center py-2 rounded-xl text-neutral-900 transition-colors'
+          : 'flex flex-col items-center justify-center py-2 rounded-xl text-neutral-400 hover:text-neutral-600 transition-colors';
+        navAccount.setAttribute('aria-pressed', String(!isWallet));
+        navAccount.querySelector('span').className = !isWallet
+          ? 'text-[11px] font-semibold tracking-tight'
+          : 'text-[11px] font-medium tracking-tight';
+
+        // Cards
+        renderCard('sent', sectionData.sent);
+        renderCard('received', sectionData.received);
+      }
+
+      function bindEvents() {
+        document.getElementById('nav-wallet').addEventListener('click', () => switchTab('wallet'));
+        document.getElementById('nav-account').addEventListener('click', () => switchTab('account'));
+
+        // Sent Card
+        document.getElementById('card-sent').addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          handleIncrement('sent');
+        });
+        document.getElementById('card-sent').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleIncrement('sent');
+          }
+        });
+        document.getElementById('btn-sent-dec').addEventListener('click', () => handleDecrement('sent'));
+
+        // Received Card
+        document.getElementById('card-received').addEventListener('click', (e) => {
+          if (e.target.closest('button')) return;
+          handleIncrement('received');
+        });
+        document.getElementById('card-received').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleIncrement('received');
+          }
+        });
+        document.getElementById('btn-received-dec').addEventListener('click', () => handleDecrement('received'));
+
+        // Reset Modal
+        const resetModal = document.getElementById('reset-modal');
+        document.getElementById('reset-section-btn').addEventListener('click', () => {
+          const sectionTitle = activeTab === 'wallet' ? 'Wallet' : 'Account';
+          document.getElementById('modal-title').textContent = `Reset ${sectionTitle}?`;
+          document.getElementById('modal-desc').textContent = 'Restore Sent and Received to 4 left each.';
+          resetModal.classList.remove('hidden');
+        });
+
+        document.getElementById('modal-cancel-btn').addEventListener('click', () => {
+          resetModal.classList.add('hidden');
+        });
+
+        document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+          appData[activeTab] = { sent: 0, received: 0 };
+          saveState();
+          renderUI();
+          resetModal.classList.add('hidden');
+          showToast(`${activeTab === 'wallet' ? 'Wallet' : 'Account'} reset`);
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            checkMorningRollover();
+          }
+        });
+      }
+
+      bindEvents();
+      renderUI();
+      setInterval(checkMorningRollover, 60000);
+    })();
+  </script>
+</body>
+</html>
